@@ -2,9 +2,11 @@ import os
 import json
 import uvicorn
 from google import genai
+from google.genai import types
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect
 from fastapi.responses import Response
 from dotenv import load_dotenv
+from tools import get_store_hours
 
 # Load environment variables from .env file
 load_dotenv()
@@ -26,7 +28,8 @@ Please adhere to the following rules:
 1. Provide clear, concise, and direct answers.
 2. Spell out all numbers (e.g., say 'one thousand two hundred' instead of 1200).
 3. Do not use any special characters like asterisks, bullet points, or emojis.
-4. Keep the conversation natural and engaging."""
+4. Keep the conversation natural and engaging.
+5. When asked about store hours, use the get_store_hours tool. Never guess store hours."""
 
 # --- Gemini API Initialization ---
 # Get your Google API key from https://aistudio.google.com/app/apikey
@@ -79,8 +82,11 @@ async def websocket_endpoint(websocket: WebSocket):
                 print(f"Setup for call: {call_sid}")
                 # Start a new chat session for this call using the new SDK
                 sessions[call_sid] = client.chats.create(
-                    model="gemini-2.5-flash",
-                    config={"system_instruction": SYSTEM_PROMPT}
+                    model="gemini-3.5-flash-lite",
+                    config=types.GenerateContentConfig(
+                        system_instruction=SYSTEM_PROMPT,
+                        tools=[get_store_hours],
+                    ),
                 )
                 
             elif message["type"] == "prompt":
